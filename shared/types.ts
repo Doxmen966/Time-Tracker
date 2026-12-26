@@ -51,6 +51,8 @@ export interface Settings {
   /** Soll an einem Werktag */
   targetHours: number;
   locations: string[];
+  /** Kunde → Farbe als #rrggbb. Ohne Eintrag gilt die Farbe der Kategorie. */
+  customerColors: Record<string, string>;
 }
 
 export interface ReminderLog {

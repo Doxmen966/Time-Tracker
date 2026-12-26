@@ -32,6 +32,7 @@ const DEFAULT_SETTINGS: Settings = {
   ntfyUrl: '',
   targetHours: 8,
   locations: ['Home-Office', 'Büro', 'Kunde'],
+  customerColors: {},
 };
 
 type Row = Record<string, any>;

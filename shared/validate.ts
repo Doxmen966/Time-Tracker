@@ -104,5 +104,15 @@ export function checkSettings(raw: any): Partial<Settings> {
     const names = list(raw.locations, 30).map((l) => text(l, 60, 'Ort')).filter((l) => l && l !== NO_LOCATION);
     s.locations = [...new Set(names)];
   }
+  if (raw.customerColors !== undefined) {
+    const map = raw.customerColors;
+    if (!map || typeof map !== 'object' || Array.isArray(map)) fail('Ungültige Farben.');
+    s.customerColors = Object.fromEntries(
+      list(Object.entries(map), 5000).map(([customer, color]) => [
+        text(customer, 120, 'Kunde') || fail('Eine Farbe hat keinen Kunden.'),
+        typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color) ? color.toLowerCase() : fail('Ungültige Farbe.'),
+      ]),
+    );
+  }
   return s;
 }
