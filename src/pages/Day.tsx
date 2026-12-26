@@ -2,6 +2,7 @@ import { BellRing, CalendarDays, ChevronLeft, ChevronRight, Plus, Repeat2 } from
 import { useEffect, useState } from 'react';
 import { addDays, dayRange, formatDay, isWeekend, spanStart, WEEKDAYS, weekday, type Day } from '../../shared/dates.ts';
 import { formatNumber, openDays, repeatSuggestion, round, sumHours } from '../../shared/logic.ts';
+import { holidayCenter } from '../../shared/distribute.ts';
 import { CATEGORIES, NO_LOCATION } from '../../shared/types.ts';
 import { CenterDot, useCenterColor } from '../components/color.tsx';
 import { EntryForm, hoursText, useLastLocation } from '../components/EntryForm.tsx';
@@ -77,6 +78,38 @@ function RepeatCard({ day }: { day: Day }) {
   );
 }
 
+/** An Feiertagen statt der Vorlage vom letzten Arbeitstag */
+function HolidayCard({ day, name }: { day: Day; name: string }) {
+  const { data, mutate } = useStore();
+  const center = holidayCenter(data.costCenters);
+  const hours = data.settings.targetHours;
+  return (
+    <section className="card repeat">
+      <div>
+        <h2>{name}</h2>
+        <p>
+          {center ? (
+            <>
+              <CenterDot center={center} /> <b>{hoursText(hours)}</b> {center.name}
+            </>
+          ) : (
+            'Lege eine Kostenstelle „Feiertag“ als Abwesenheit an, dann buchst du diesen Tag mit einem Tipp.'
+          )}
+        </p>
+      </div>
+      {center && (
+        <button
+          type="button"
+          className="btn primary"
+          onClick={() => void mutate({ create: [{ day, hours, costCenterId: center.id, location: NO_LOCATION, nonChargeable: false, comment: '' }] }, `${hoursText(hours)} gebucht`)}
+        >
+          Feiertag buchen
+        </button>
+      )}
+    </section>
+  );
+}
+
 function OpenDays({ day }: { day: Day }) {
   const { entries, data, today } = useStore();
   const [all, setAll] = useState(false);
@@ -144,7 +177,8 @@ function PushHint() {
 }
 
 export function DayPage({ day }: { day: Day }) {
-  const { entries, data, today, mutate } = useStore();
+  const { entries, data, today, holiday, mutate } = useStore();
+  const holidayToday = holiday(day);
   const list = entries.filter((e) => e.day === day);
   const total = sumHours(list);
   const target = isWeekend(day) ? 0 : data.settings.targetHours;
@@ -158,7 +192,7 @@ export function DayPage({ day }: { day: Day }) {
         <header className="day-head">
           <div>
             <h1>{day === today ? 'Heute' : formatDay(day, { weekday: 'long' })}</h1>
-            <p>{formatDay(day, { weekday: day === today ? 'long' : undefined, day: 'numeric', month: 'long', year: day.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric' })}</p>
+            <p>{formatDay(day, { weekday: day === today ? 'long' : undefined, day: 'numeric', month: 'long', year: day.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric' })}{list.length > 0 && holidayToday && ` · ${holidayToday}`}</p>
           </div>
           <label className="icon-btn date-jump" title="Zu einem Datum springen">
             <CalendarDays size={22} />
@@ -173,7 +207,7 @@ export function DayPage({ day }: { day: Day }) {
         </header>
         <WeekStrip day={day} />
 
-        {!list.length && target > 0 && <RepeatCard day={day} />}
+        {!list.length && target > 0 && (holidayToday ? <HolidayCard day={day} name={holidayToday} /> : <RepeatCard day={day} />)}
         {list.length > 0 && (
           <section className="card">
             <div className="card-row">

@@ -134,7 +134,7 @@ option, optgroup { background: var(--card); color: var(--ink); }
 .form { display: grid; gap: 16px; }
 .form > * { min-width: 0; }
 .labeled { display: grid; gap: 6px; min-width: 0; }
-.labeled > label, legend { font-size: 14px; color: var(--ink-2); padding: 0; }
+.labeled > :is(label, .label), legend { font-size: 14px; color: var(--ink-2); padding: 0; }
 legend { margin-bottom: 6px; }
 fieldset .chips + select { margin-top: 10px; }
 .two { display: grid; align-items: start; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -216,6 +216,7 @@ details[open] > summary { margin-bottom: 10px; }
 .timesheet .strong { color: var(--ink); font-weight: 650; }
 .timesheet .we { background: light-dark(#f1f2f5, #15181d); }
 .timesheet thead .now { box-shadow: inset 0 -3px var(--ink); }
+.timesheet .holiday { text-decoration: underline dotted; text-underline-offset: 4px; }
 .timesheet tfoot .off { color: var(--bad); }
 .timesheet td[data-cat] { background: color-mix(in srgb, var(--cat) 20%, var(--card)); }
 .month.timesheet td:not(.num) { min-width: 30px; }
@@ -272,7 +273,7 @@ td:has(.has-comment)::after { content: ''; position: absolute; top: 4px; right: 
 .table-view :is(th, td) { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); }
 .table-view th { color: var(--ink-2); font-weight: 500; }
 
-.budget { display: block; padding: 10px 0; text-decoration: none; }
+.budget { display: block; width: 100%; padding: 10px 0; text-decoration: none; }
 .budget + .budget { border-top: 1px solid var(--line); }
 .budget-head { display: flex; justify-content: space-between; gap: 12px; font-weight: 500; }
 .budget-head b { white-space: nowrap; font-weight: 650; }
@@ -287,6 +288,26 @@ td:has(.has-comment)::after { content: ''; position: absolute; top: 4px; right: 
 .chip + .search { margin-top: 10px; }
 .search svg { position: absolute; left: 13px; color: var(--ink-2); }
 .search input { padding-left: 40px; }
+
+/* --- Vorgaben --- */
+.budget:first-child { padding-top: 0; }
+.budget:last-child { padding-bottom: 0; }
+.plan { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin: 0 -8px; }
+.plan > small { text-align: center; }
+.plan-day { display: flex; flex-direction: column; gap: 2px; min-height: 62px; padding: 3px 2px; border-radius: 9px; background: var(--raised); }
+.plan-day:disabled { opacity: 1; }
+.plan-day.skipped { background: none; box-shadow: inset 0 0 0 1.5px var(--line); }
+.plan-day > small { padding: 0 3px; font-size: 12px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; }
+/* Passt die Nummer nicht neben die Stunden, rutschen die Stunden darunter. Abgeschnitten wären ähnliche Nummern nicht zu unterscheiden. */
+.plan-item { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 3px; padding: 1px 3px; border-radius: 5px; font-size: 11px; line-height: 1.5; background: color-mix(in srgb, var(--cat) 30%, var(--card)); }
+.plan-item > span { min-width: 0; overflow-wrap: anywhere; }
+.plan-item > b { margin-left: auto; }
+.plan-item.old { background: none; color: var(--ink-2); }
+.plan-sum { display: grid; gap: 6px; font-size: 15px; }
+.plan-sum li { display: flex; align-items: baseline; gap: 9px; }
+.plan-sum span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.plan-sum b { white-space: nowrap; }
+.plan-sum .over { color: var(--bad); }
 
 /* --- Sonstiges --- */
 .empty { text-align: center; padding: 60px 20px; color: var(--ink-2); text-wrap: balance; }
@@ -312,6 +333,7 @@ dialog::backdrop { background: rgb(8 10 14 / 0.55); }
   .wide-head .pager { order: 3; flex: 1 1 100%; margin: 0 -10px; }
   .wide-head .pager strong { flex: 1; }
   .segmented button { padding: 0 8px; }
+  .tabbar a { flex: 1 1 auto; font-size: 11px; }
   .month .stick { min-width: 132px; max-width: 132px; padding: 6px 8px; font-size: 13px; }
   .month .row-title { gap: 6px; overflow-wrap: anywhere; }
   .month.timesheet td:not(.num) { min-width: 40px; }

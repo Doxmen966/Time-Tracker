@@ -108,14 +108,14 @@ function RowTitle({ row }: { row: GridRow }) {
 }
 
 function Grid({ days, rows, compact }: { days: Day[]; rows: GridRow[]; compact: boolean }) {
-  const { data, centers, today, mutate, toast } = useStore();
+  const { data, centers, today, holiday, mutate, toast } = useStore();
   const colorOf = useCenterColor();
   const target = data.settings.targetHours;
   const all = rows.flatMap((r) => [...r.cells.values()].flat());
   const totals = hoursByDay(all);
   const total = sumHours(all);
   const scroller = useRef<HTMLDivElement>(null);
-  const cls = (d: Day) => `${isWeekend(d) ? 'we' : ''} ${d === today ? 'now' : ''}`;
+  const cls = (d: Day) => `${isWeekend(d) || holiday(d) ? 'we' : ''} ${d === today ? 'now' : ''}`;
 
   // Am Handy steht der Monat sonst immer am Ersten.
   const hasToday = days.includes(today);
@@ -162,10 +162,10 @@ function Grid({ days, rows, compact }: { days: Day[]; rows: GridRow[]; compact: 
           <tr>
             {!compact && <th className="stick">Kostenstelle</th>}
             {days.map((d) => (
-              <th key={d} className={cls(d)}>
-                <a href={`#/tag/${d}`} aria-label={formatDay(d, { weekday: 'long', day: 'numeric', month: 'long' })}>
+              <th key={d} className={cls(d)} title={holiday(d)}>
+                <a href={`#/tag/${d}`} aria-label={[formatDay(d, { weekday: 'long', day: 'numeric', month: 'long' }), holiday(d)].filter(Boolean).join(', ')}>
                   <small>{WEEKDAYS[weekday(d)]}</small>
-                  {Number(d.slice(8))}
+                  <span className={holiday(d) && 'holiday'}>{Number(d.slice(8))}</span>
                 </a>
               </th>
             ))}
@@ -254,7 +254,7 @@ function AddRow({ day, onAdd, onClose }: { day: Day; onAdd: (r: RowKey) => void;
 }
 
 function FillDialog({ start, onClose }: { start: Day; onClose: () => void }) {
-  const { entries, centers, data, mutate } = useStore();
+  const { entries, centers, data, holiday, mutate } = useStore();
   const [from, setFrom] = useState(start);
   const [to, setTo] = useState(start);
   const [hours, setHours] = useState<number | null | undefined>(data.settings.targetHours);
@@ -264,10 +264,11 @@ function FillDialog({ start, onClose }: { start: Day; onClose: () => void }) {
   const [comment, setComment] = useState('');
   const [weekdays, setWeekdays] = useState([0, 1, 2, 3, 4]);
   const [skipBooked, setSkipBooked] = useState(true);
+  const [skipHolidays, setSkipHolidays] = useState(true);
   const locationFor = useLocationFor(start);
 
   const tooLong = !!from && !!to && to > addDays(from, 730);
-  const { days, skipped } = from && to && !tooLong ? fillDays({ from, to, weekdays, skipBooked }, entries, weekday) : { days: [], skipped: 0 };
+  const { days, skipped } = from && to && !tooLong ? fillDays({ from, to, weekdays, skipBooked, isHoliday: skipHolidays ? (d) => !!holiday(d) : undefined }, entries, weekday) : { days: [], skipped: 0 };
   const valid = !!hours && hours <= 24 && centerId !== null && days.length > 0;
   const dayCount = (n: number) => (n === 1 ? '1 Tag' : `${n} Tage`);
 
@@ -329,7 +330,8 @@ function FillDialog({ start, onClose }: { start: Day; onClose: () => void }) {
           </div>
         </fieldset>
         <Labeled label="Kommentar">{(id) => <input id={id} type="text" autoComplete="off" maxLength={2000} placeholder="optional" value={comment} onChange={(e) => setComment(e.target.value)} />}</Labeled>
-        <Toggle label="Tage mit Buchungen auslassen" hint="Zum Beispiel schon eingetragene Feiertage" on={skipBooked} onChange={setSkipBooked} />
+        <Toggle label="Tage mit Buchungen auslassen" on={skipBooked} onChange={setSkipBooked} />
+        <Toggle label="Feiertage auslassen" on={skipHolidays} onChange={setSkipHolidays} />
         <Toggle label="Non Chargeable" on={nonChargeable} onChange={setNonChargeable} />
         <p className="note" role="status">
           {tooLong

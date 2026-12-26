@@ -105,6 +105,23 @@ test('Kundenfarben: speichern, entfernen, Ungültiges ablehnen', async () => {
   assert.deepEqual(await colors(), {});
 });
 
+test('Vorgaben: anlegen, ersetzen, löschen, Ungültiges ablehnen', async () => {
+  const c = await ready();
+  const target = { month: '2027-02-01', costCenterId: c.center, hours: 40, location: 'Büro', nonChargeable: false };
+  const save = async (t: object) => (await c.call('POST', '/api/targets', { targets: [t] })).status;
+  assert.equal(await client(c.db).call('POST', '/api/targets', { targets: [] }).then((r) => r.status), 401);
+  assert.equal(await save(target), 200);
+  assert.equal(await save({ ...target, hours: 60 }), 200);
+  assert.deepEqual((await c.data()).targets, [{ ...target, hours: 60 }]);
+  for (const bad of [{ month: '2027-02-02' }, { hours: 0 }, { hours: 745 }, { hours: '8' }, { costCenterId: 99 }]) assert.equal(await save({ ...target, ...bad }), 400);
+  await save({ ...target, month: '2027-03-01' });
+  assert.equal((await c.call('DELETE', `/api/targets/2027-02-01/${c.center}`)).status, 200);
+  assert.deepEqual((await c.data()).targets.map((t) => t.month), ['2027-03-01']);
+  // Vorgaben halten eine unbenutzte Kostenstelle nicht fest.
+  assert.equal((await c.call('DELETE', `/api/cost-centers/${c.center}`)).status, 200);
+  assert.deepEqual((await c.data()).targets, []);
+});
+
 test('Import lässt sich wiederholen und überschreibt nichts', async () => {
   const c = await ready();
   const costCenter = { name: 'NEU01', category: 'Projekt', customer: 'Muster' };
@@ -157,7 +174,11 @@ test('Erinnerung: Uhrzeit, Wochentage und fehlende Stunden', () => {
   assert.equal(reminderDue(at(22, 18), s, '2026-12-22', none), null);
   assert.equal(reminderDue(at(22, 21, 1), s, undefined, none), null);
   assert.equal(reminderDue(at(26, 18), s, undefined, none), null);
-  assert.equal(reminderDue(at(26, 18), { ...s, reminderDays: [5] }, undefined, none), '2026-12-26');
+  assert.equal(reminderDue(at(19, 18), { ...s, reminderDays: [5] }, undefined, none), '2026-12-19');
+  assert.equal(reminderDue(at(25, 18), s, undefined, none), null); // 1. Weihnachtstag
+  const epiphany = new Date(2026, 0, 6, 18);
+  assert.equal(reminderDue(epiphany, s, undefined, none), '2026-01-06');
+  assert.equal(reminderDue(epiphany, { ...s, region: 'BW' }, undefined, none), null);
   assert.equal(reminderDue(at(22, 18), { ...s, reminderEnabled: false }, undefined, none), null);
 });
 

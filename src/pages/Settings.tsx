@@ -1,6 +1,7 @@
 import { Building2, ChevronRight, Download, LogOut, Palette, Plus, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { WEEKDAYS } from '../../shared/dates.ts';
+import { REGIONS, isRegion } from '../../shared/holidays.ts';
 import type { Settings } from '../../shared/types.ts';
 import { api } from '../api.ts';
 import { ImportCard } from '../components/Import.tsx';
@@ -126,6 +127,14 @@ function Workday() {
           <span onBlur={() => (target && target <= 24 ? target !== settings.targetHours && void save({ targetHours: target }, 'Soll gespeichert') : setTarget(settings.targetHours))}>
             <NumberInput id={id} value={target} onChange={setTarget} />
           </span>
+        )}
+      </Labeled>
+      <Labeled label="Feiertage" hint="An Feiertagen kommt keine Erinnerung, und das Verteilen lässt sie frei.">
+        {(id) => (
+          <select id={id} value={settings.region} onChange={(e) => void save({ region: isRegion(e.target.value) ? e.target.value : '' }, 'Feiertage gespeichert')}>
+            <option value="">Nur bundesweite</option>
+            {Object.entries(REGIONS).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+          </select>
         )}
       </Labeled>
       <fieldset>

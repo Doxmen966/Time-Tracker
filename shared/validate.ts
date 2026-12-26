@@ -1,6 +1,7 @@
 import { isDay, type Day } from './dates.ts';
+import { isRegion } from './holidays.ts';
 import { round } from './logic.ts';
-import { CATEGORIES, NO_LOCATION, type Batch, type Category, type CostCenterInput, type Entry, type EntryInput, type ImportData, type ImportEntry, type Settings } from './types.ts';
+import { CATEGORIES, NO_LOCATION, type Batch, type Category, type CostCenterInput, type Entry, type EntryInput, type ImportData, type ImportEntry, type Settings, type Target } from './types.ts';
 
 /** Eingaben, die der Server ablehnt. Der Text geht an die Oberfläche. */
 export class InvalidInput extends Error {}
@@ -61,6 +62,20 @@ export function checkBatch(raw: any): Required<Batch> {
   };
 }
 
+const month = (raw: unknown): Day => (day(raw).endsWith('-01') ? (raw as Day) : fail('Ungültiger Monat.'));
+
+export function checkTargets(raw: any): Target[] {
+  return list(raw.targets, 500).map((t) => {
+    if (!Number.isInteger(t?.costCenterId)) fail('Bitte eine Kostenstelle wählen.');
+    const hours = typeof t.hours === 'number' ? round(t.hours) : NaN;
+    if (!(hours > 0 && hours <= 744)) fail('Die Vorgabe muss zwischen 0 und 744 Stunden liegen.');
+    return {
+      month: month(t.month), costCenterId: t.costCenterId, hours,
+      location: text(t.location, 60, 'Ort') || NO_LOCATION, nonChargeable: t.nonChargeable === true,
+    };
+  });
+}
+
 export function checkCostCenter(raw: any): CostCenterInput {
   const name = text(raw?.name, 120, 'Name') || fail('Bitte einen Namen eintragen.');
   const category: Category = CATEGORIES.includes(raw.category) ? raw.category : fail('Bitte eine Kategorie wählen.');
@@ -99,6 +114,7 @@ export function checkSettings(raw: any): Partial<Settings> {
     }
     s.ntfyUrl = url;
   }
+  if (raw.region !== undefined) s.region = raw.region === '' || isRegion(raw.region) ? raw.region : fail('Unbekanntes Bundesland.');
   if (raw.targetHours !== undefined) s.targetHours = checkHours(raw.targetHours);
   if (raw.locations !== undefined) {
     const names = list(raw.locations, 30).map((l) => text(l, 60, 'Ort')).filter((l) => l && l !== NO_LOCATION);

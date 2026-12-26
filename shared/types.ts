@@ -1,4 +1,5 @@
 import type { Day } from './dates.ts';
+import type { Region } from './holidays.ts';
 
 export const CATEGORIES = ['Projekt', 'Intern', 'Abwesenheit'] as const;
 export type Category = (typeof CATEGORIES)[number];
@@ -42,6 +43,17 @@ export interface Batch {
   remove?: number[];
 }
 
+/** Vorgabe: so viele Stunden sollen in einem Monat auf die Kostenstelle. Höchstens eine je Monat und Kostenstelle. */
+export interface Target {
+  /** Erster Tag des Monats */
+  month: Day;
+  costCenterId: number;
+  hours: number;
+  /** Ort und Non Chargeable für Buchungen, die beim Verteilen entstehen */
+  location: string;
+  nonChargeable: boolean;
+}
+
 export interface Settings {
   reminderEnabled: boolean;
   reminderTime: string;
@@ -53,6 +65,8 @@ export interface Settings {
   locations: string[];
   /** Kunde → Farbe als #rrggbb. Ohne Eintrag gilt die Farbe der Kategorie. */
   customerColors: Record<string, string>;
+  /** Bundesland für die Feiertage. Leer: nur die bundesweiten. */
+  region: Region | '';
 }
 
 export interface ReminderLog {
@@ -64,6 +78,7 @@ export interface ReminderLog {
 export interface AppData {
   costCenters: CostCenter[];
   entries: Entry[];
+  targets: Target[];
   settings: Settings;
   vapidPublicKey: string;
   devices: number;
