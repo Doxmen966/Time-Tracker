@@ -1,0 +1,13 @@
+# Für Server ohne Unraid. Auf Unraid die Vorlage aus unraid/time-tracker.xml nehmen, siehe README.
+services:
+  time-tracker:
+    image: ghcr.io/doxmen966/time-tracker:latest
+    container_name: time-tracker
+    restart: unless-stopped
+    ports:
+      - '8586:8080'
+    environment:
+      TZ: Europe/Berlin
+      # APP_PASSWORD: optional, sonst legst du das Passwort beim ersten Öffnen fest
+    volumes:
+      - ./data:/data
