@@ -6,7 +6,7 @@ import { secureHeaders } from 'hono/secure-headers';
 import { addDays, isDay, localDay } from '../shared/dates.ts';
 import { repeatSuggestion } from '../shared/logic.ts';
 import type { AppData, ReminderLog } from '../shared/types.ts';
-import { InvalidInput, checkBatch, checkCostCenter, checkImport, checkSettings } from '../shared/validate.ts';
+import { InvalidInput, checkBatch, checkCostCenter, checkImport, checkSettings, checkTargets } from '../shared/validate.ts';
 import { Auth, SESSION_SECONDS } from './auth.ts';
 import type { Db } from './db.ts';
 import { toCsv, toXlsx } from './export.ts';
@@ -122,6 +122,7 @@ export function createApp(db: Db, notifier: Notifier, envPassword?: string) {
     return c.json({
       costCenters: db.costCenters(),
       entries: db.entries(),
+      targets: db.targets(),
       settings: db.settings(),
       vapidPublicKey: notifier.publicKey,
       devices: db.subscriptions().length,
@@ -157,6 +158,15 @@ export function createApp(db: Db, notifier: Notifier, envPassword?: string) {
   });
   app.delete('/api/cost-centers/:id{[0-9]+}', (c) => {
     db.removeCostCenter(Number(c.req.param('id')));
+    return c.json({ ok: true });
+  });
+
+  app.post('/api/targets', async (c) => {
+    db.saveTargets(checkTargets(await body(c)));
+    return c.json({ ok: true });
+  });
+  app.delete('/api/targets/:month/:id{[0-9]+}', (c) => {
+    db.removeTarget(c.req.param('month'), Number(c.req.param('id')));
     return c.json({ ok: true });
   });
 

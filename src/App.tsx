@@ -1,4 +1,4 @@
-import { CalendarCheck, ChartNoAxesColumn, Settings2, Table2, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, ChartNoAxesColumn, Settings2, Table2, Target, type LucideIcon } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { isDay } from '../shared/dates.ts';
 import type { AppData } from '../shared/types.ts';
@@ -10,6 +10,7 @@ import { LoginPage } from './pages/Login.tsx';
 import { SettingsPage } from './pages/Settings.tsx';
 import { StatsPage } from './pages/Stats.tsx';
 import { TablePage } from './pages/Table.tsx';
+import { TargetsPage } from './pages/Targets.tsx';
 import { useRoute } from './router.ts';
 import { StoreProvider, useStore } from './store.tsx';
 
@@ -57,6 +58,7 @@ export function App() {
 const TABS: [string, string, LucideIcon][] = [
   ['tag', 'Tag', CalendarCheck],
   ['tabelle', 'Tabelle', Table2],
+  ['vorgaben', 'Vorgaben', Target],
   ['auswertung', 'Auswertung', ChartNoAxesColumn],
   ['einstellungen', 'Einstellungen', Settings2],
 ];
@@ -70,6 +72,7 @@ function Shell() {
 
   let page = <DayPage day={isDay(arg) ? arg : today} />;
   if (tab === 'tabelle') page = <TablePage />;
+  else if (tab === 'vorgaben') page = <TargetsPage />;
   else if (tab === 'auswertung') page = <StatsPage />;
   else if (tab === 'einstellungen') page = <SettingsPage />;
   else if (tab === 'kostenstellen') page = arg ? <CostCenterPage key={arg} id={arg} /> : <CostCentersPage />;

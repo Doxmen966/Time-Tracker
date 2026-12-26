@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import type { Batch, CostCenter, CostCenterInput, Entry, EntryInput, ImportData, ImportResult, Settings } from '../shared/types.ts';
+import type { Batch, CostCenter, CostCenterInput, Entry, EntryInput, ImportData, ImportResult, Settings, Target } from '../shared/types.ts';
 import { NO_LOCATION } from '../shared/types.ts';
 import { InvalidInput } from '../shared/validate.ts';
 
@@ -23,6 +23,13 @@ const MIGRATIONS = [
   CREATE TABLE sessions (token_hash TEXT PRIMARY KEY, expires INTEGER NOT NULL);
   CREATE TABLE push_subscriptions (endpoint TEXT PRIMARY KEY, subscription TEXT NOT NULL);
   `,
+  `
+  CREATE TABLE targets (
+    month TEXT NOT NULL, cost_center_id INTEGER NOT NULL REFERENCES cost_centers(id) ON DELETE CASCADE,
+    hours REAL NOT NULL CHECK (hours > 0), location TEXT NOT NULL, non_chargeable INTEGER NOT NULL,
+    PRIMARY KEY (month, cost_center_id)
+  );
+  `,
 ];
 
 const DEFAULT_SETTINGS: Settings = {
@@ -33,6 +40,7 @@ const DEFAULT_SETTINGS: Settings = {
   targetHours: 8,
   locations: ['Home-Office', 'Büro', 'Kunde'],
   customerColors: {},
+  region: '',
 };
 
 type Row = Record<string, any>;
@@ -126,6 +134,28 @@ export class Db {
       throw new InvalidInput('Auf dieser Kostenstelle liegen Buchungen. Stelle sie stattdessen auf inaktiv.');
     }
     this.run('DELETE FROM cost_centers WHERE id = ?', id);
+  }
+
+  // --- Vorgaben -------------------------------------------------------------
+
+  targets(): Target[] {
+    return this.all('SELECT * FROM targets ORDER BY month, hours DESC, cost_center_id').map((r) => ({
+      month: r.month, costCenterId: r.cost_center_id, hours: r.hours, location: r.location, nonChargeable: !!r.non_chargeable,
+    }));
+  }
+  /** Legt Vorgaben an oder ersetzt die für denselben Monat und dieselbe Kostenstelle. */
+  saveTargets(list: Target[]) {
+    const known = new Set(this.costCenters().map((c) => c.id));
+    if (!list.every((t) => known.has(t.costCenterId))) throw new InvalidInput('Diese Kostenstelle gibt es nicht mehr.');
+    this.tx(() => {
+      for (const t of list) {
+        this.run('INSERT OR REPLACE INTO targets (month, cost_center_id, hours, location, non_chargeable) VALUES (?, ?, ?, ?, ?)',
+          t.month, t.costCenterId, t.hours, t.location, Number(t.nonChargeable));
+      }
+    });
+  }
+  removeTarget(month: string, costCenterId: number) {
+    this.run('DELETE FROM targets WHERE month = ? AND cost_center_id = ?', month, costCenterId);
   }
 
   // --- Buchungen ------------------------------------------------------------

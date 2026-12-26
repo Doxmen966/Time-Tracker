@@ -100,11 +100,13 @@ export interface FillOptions {
   /** 0 = Montag … 6 = Sonntag */
   weekdays: number[];
   skipBooked: boolean;
+  /** Feiertage, die frei bleiben */
+  isHoliday?: (d: Day) => boolean;
 }
 /** Tage, die „Zeitraum füllen“ bucht, und wie viele wegen vorhandener Buchungen ausgelassen werden. */
 export function fillDays(o: FillOptions, entries: Entry[], weekdayOf: (d: Day) => number): { days: Day[]; skipped: number } {
   const booked = new Set(entries.map((e) => e.day));
-  const wanted = dayRange(o.from, o.to).filter((d) => o.weekdays.includes(weekdayOf(d)));
+  const wanted = dayRange(o.from, o.to).filter((d) => o.weekdays.includes(weekdayOf(d)) && !o.isHoliday?.(d));
   const days = o.skipBooked ? wanted.filter((d) => !booked.has(d)) : wanted;
   return { days, skipped: wanted.length - days.length };
 }

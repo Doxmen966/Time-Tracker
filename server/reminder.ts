@@ -1,6 +1,7 @@
 import webpush from './webpush.ts';
 import { formatDay, localDay, weekday, type Day } from '../shared/dates.ts';
 import { byId, formatNumber, openDays, repeatSuggestion, sumHours } from '../shared/logic.ts';
+import { holidayName } from '../shared/holidays.ts';
 import type { ReminderLog, Settings } from '../shared/types.ts';
 import type { Db } from './db.ts';
 
@@ -22,7 +23,7 @@ const RETRY_MS = 5 * 60_000;
 export function reminderDue(now: Date, s: Settings, lastSent: Day | undefined, booked: (day: Day) => number): Day | null {
   if (!s.reminderEnabled) return null;
   const day = localDay(now);
-  if (day === lastSent || !s.reminderDays.includes(weekday(day))) return null;
+  if (day === lastSent || !s.reminderDays.includes(weekday(day)) || holidayName(day, s.region)) return null;
   const [h, m] = s.reminderTime.split(':').map(Number);
   const late = now.getHours() * 60 + now.getMinutes() - (h * 60 + m);
   return late < 0 || late > CATCH_UP_MINUTES || booked(day) >= s.targetHours ? null : day;

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { localDay, type Day } from '../shared/dates.ts';
+import { holidayName } from '../shared/holidays.ts';
 import { byId } from '../shared/logic.ts';
 import type { AppData, Batch, CostCenter, Entry } from '../shared/types.ts';
 import { api } from './api.ts';
@@ -9,6 +10,8 @@ interface Store {
   entries: Entry[];
   centers: Map<number, CostCenter>;
   today: Day;
+  /** Name des Feiertags im eingestellten Bundesland */
+  holiday: (day: Day) => string | undefined;
   /** Ändert Buchungen sofort in der Anzeige und danach auf dem Server. Mit `done` erscheint ein Hinweis mit „Rückgängig“. */
   mutate: (batch: Batch, done?: string) => Promise<boolean>;
   reload: () => Promise<void>;
@@ -133,7 +136,7 @@ export function StoreProvider({ initial, children }: { initial: AppData; childre
   }, [reload]);
 
   const store = useMemo<Store>(
-    () => ({ data, entries: data.entries, centers: byId(data.costCenters), today, mutate, reload, act, toast }),
+    () => ({ data, entries: data.entries, centers: byId(data.costCenters), today, holiday: (d) => holidayName(d, data.settings.region), mutate, reload, act, toast }),
     [data, today, mutate, reload, act, toast],
   );
 
