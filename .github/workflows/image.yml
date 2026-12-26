@@ -1,0 +1,68 @@
+name: Tests und Docker-Image
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  image:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        if: github.event_name != 'pull_request'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          # Unraid fragt die Registry nur nach Docker-Manifesten. Ein einzelnes OCI-Manifest findet es nicht
+          # und zeigt dann bei Updates "not available" an.
+          outputs: type=image,oci-mediatypes=false,push=${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+          tags: |
+            ghcr.io/doxmen966/time-tracker:latest
+            ghcr.io/doxmen966/time-tracker:sha-${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          # Nachweise würden das Image wieder in einen OCI-Index verpacken
+          provenance: false
+          sbom: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Prüfen, ob die Update-Suche von Unraid das Image findet
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          token=$(curl -fsS -u "${{ github.actor }}:${{ secrets.GITHUB_TOKEN }}" \
+            'https://ghcr.io/token?service=ghcr.io&scope=repository:doxmen966/time-tracker:pull' | jq -r .token)
+          curl -fsSI -H "Authorization: Bearer $token" \
+            -H 'Accept: application/vnd.docker.distribution.manifest.list.v2+json,application/vnd.docker.distribution.manifest.v2+json' \
+            https://ghcr.io/v2/doxmen966/time-tracker/manifests/latest | grep -i docker-content-digest
