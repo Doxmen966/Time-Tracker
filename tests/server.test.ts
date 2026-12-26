@@ -88,6 +88,23 @@ test('Kostenstellen: Namen eindeutig, benutzte nicht löschbar', async () => {
   assert.deepEqual((await c.data()).costCenters.map((x) => [x.name, x.active]), [['Urlaub', false]]);
 });
 
+test('Kundenfarben: speichern, entfernen, Ungültiges ablehnen', async () => {
+  const c = await ready();
+  const colors = async () => (await c.data()).settings.customerColors;
+  // Einstellungen aus der Zeit vor den Farben haben noch keinen Eintrag.
+  c.db.set('settings', { targetHours: 7 });
+  assert.deepEqual(await colors(), {});
+  assert.equal((await c.call('PATCH', '/api/settings', { customerColors: { Muster: '#D9363E' } })).status, 200);
+  for (const bad of [{ Muster: 'red' }, { Muster: '#fff;x:y' }, { '': '#d9363e' }, ['#d9363e'], null]) {
+    assert.equal((await c.call('PATCH', '/api/settings', { customerColors: bad })).status, 400);
+  }
+  await c.call('PATCH', '/api/settings', { reminderTime: '17:00' });
+  assert.deepEqual(await colors(), { Muster: '#d9363e' });
+  assert.equal((await c.data()).settings.targetHours, 7);
+  await c.call('PATCH', '/api/settings', { customerColors: {} });
+  assert.deepEqual(await colors(), {});
+});
+
 test('Import lässt sich wiederholen und überschreibt nichts', async () => {
   const c = await ready();
   const costCenter = { name: 'NEU01', category: 'Projekt', customer: 'Muster' };

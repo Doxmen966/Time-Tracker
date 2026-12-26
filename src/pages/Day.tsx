@@ -3,10 +3,10 @@ import { useEffect, useState } from 'react';
 import { addDays, dayRange, formatDay, isWeekend, spanStart, WEEKDAYS, weekday, type Day } from '../../shared/dates.ts';
 import { formatNumber, openDays, repeatSuggestion, round, sumHours } from '../../shared/logic.ts';
 import { CATEGORIES, NO_LOCATION } from '../../shared/types.ts';
+import { CenterDot, useCenterColor } from '../components/color.tsx';
 import { EntryForm, hoursText, useLastLocation } from '../components/EntryForm.tsx';
 import { EntryList } from '../components/Entries.tsx';
 import { ImportCard } from '../components/Import.tsx';
-import { Dot } from '../components/ui.tsx';
 import { currentSubscription, enablePush, pushSupport } from '../push.ts';
 import { go } from '../router.ts';
 import { useStore } from '../store.tsx';
@@ -15,6 +15,7 @@ const open = (day: Day, today: Day) => go(day === today ? 'tag' : `tag/${day}`, 
 
 function WeekStrip({ day }: { day: Day }) {
   const { entries, centers, data, today } = useStore();
+  const colorOf = useCenterColor();
   const start = spanStart(day, 'week');
   const target = data.settings.targetHours;
   return (
@@ -38,9 +39,9 @@ function WeekStrip({ day }: { day: Day }) {
             <small>{WEEKDAYS[weekday(d)]}</small>
             <b>{Number(d.slice(8))}</b>
             <span className="fill">
-              {CATEGORIES.map((c) => {
-                const h = sumHours(list.filter((e) => centers.get(e.costCenterId)?.category === c));
-                return h > 0 && <i key={c} data-cat={c} style={{ height: `${(h / Math.max(target, total)) * 100}%` }} />;
+              {CATEGORIES.flatMap((cat) => list.filter((e) => centers.get(e.costCenterId)?.category === cat)).map((e) => {
+                const color = colorOf(centers.get(e.costCenterId));
+                return <i key={e.id} {...color} style={{ ...color.style, height: `${(e.hours / Math.max(target, total)) * 100}%` }} />;
               })}
             </span>
             <small>{total ? formatNumber(total) : missing ? 'offen' : '–'}</small>
@@ -64,7 +65,7 @@ function RepeatCard({ day }: { day: Day }) {
         <h2>Wie {formatDay(s.from, { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
         {s.entries.map((e, i) => (
           <p key={i}>
-            <Dot category={centers.get(e.costCenterId)?.category} /> <b>{hoursText(e.hours)}</b> {centers.get(e.costCenterId)?.name}
+            <CenterDot center={centers.get(e.costCenterId)} /> <b>{hoursText(e.hours)}</b> {centers.get(e.costCenterId)?.name}
             {e.location !== NO_LOCATION && `, ${e.location}`}
           </p>
         ))}

@@ -4,6 +4,7 @@ import { isDay } from '../shared/dates.ts';
 import type { AppData } from '../shared/types.ts';
 import { ApiError, api, setLoggedOutHandler } from './api.ts';
 import { CostCenterPage, CostCentersPage } from './pages/CostCenters.tsx';
+import { CustomersPage } from './pages/Customers.tsx';
 import { DayPage } from './pages/Day.tsx';
 import { LoginPage } from './pages/Login.tsx';
 import { SettingsPage } from './pages/Settings.tsx';
@@ -72,8 +73,9 @@ function Shell() {
   else if (tab === 'auswertung') page = <StatsPage />;
   else if (tab === 'einstellungen') page = <SettingsPage />;
   else if (tab === 'kostenstellen') page = arg ? <CostCenterPage key={arg} id={arg} /> : <CostCentersPage />;
+  else if (tab === 'kunden') page = <CustomersPage />;
 
-  const active = tab === 'kostenstellen' ? 'einstellungen' : tab;
+  const active = tab === 'kostenstellen' || tab === 'kunden' ? 'einstellungen' : tab;
   return (
     <>
       <nav className="tabbar" aria-label="Hauptnavigation">

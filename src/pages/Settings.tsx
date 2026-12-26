@@ -1,4 +1,4 @@
-import { Building2, ChevronRight, Download, LogOut, Plus, X } from 'lucide-react';
+import { Building2, ChevronRight, Download, LogOut, Palette, Plus, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { WEEKDAYS } from '../../shared/dates.ts';
 import type { Settings } from '../../shared/types.ts';
@@ -203,6 +203,14 @@ export function SettingsPage() {
             <span>
               Kostenstellen
               <small>{data.costCenters.filter((c) => c.active).length} aktiv, mit Kategorie, Kunde und Budget</small>
+            </span>
+            <ChevronRight size={20} />
+          </a>
+          <a className="card link-card" href="#/kunden">
+            <Palette size={22} />
+            <span>
+              Kundenfarben
+              <small>Eine eigene Farbe für jeden Kunden</small>
             </span>
             <ChevronRight size={20} />
           </a>

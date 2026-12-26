@@ -3,8 +3,9 @@ import { formatDay } from '../../shared/dates.ts';
 import { formatNumber } from '../../shared/logic.ts';
 import { NO_LOCATION, type Entry } from '../../shared/types.ts';
 import { useStore } from '../store.tsx';
+import { CenterDot } from './color.tsx';
 import { EntryForm } from './EntryForm.tsx';
-import { Dot, Modal } from './ui.tsx';
+import { Modal } from './ui.tsx';
 
 function EditEntry({ entry, onClose }: { entry: Entry; onClose: () => void }) {
   const { mutate } = useStore();
@@ -52,7 +53,7 @@ export function EntryList({ entries, dated }: { entries: Entry[]; dated?: boolea
                 </b>
                 <span className="entry-main">
                   <span>
-                    <Dot category={c?.category} /> {c?.name}
+                    <CenterDot center={c} /> {c?.name}
                   </span>
                   <small>{[e.location !== NO_LOCATION && e.location, e.nonChargeable && 'Non Chargeable', e.comment].filter(Boolean).join(' · ')}</small>
                 </span>

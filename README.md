@@ -10,6 +10,7 @@ Arbeitszeiten auf Kostenstellen buchen: Tag, Stunden, fertig. Läuft als Web-App
 - **Tag:** den letzten Arbeitstag mit einem Tipp übernehmen oder Stunden, Kostenstelle und Ort antippen. Offene Tage stehen daneben.
 - **Tabelle:** Monat oder Woche direkt ausfüllen, mit Pfeiltasten und Einfügen aus Excel. „Zeitraum füllen“ bucht ganze Wochen auf einmal.
 - **Auswertung:** Summen je Kostenstelle, Kunde und Ort, Verlauf nach Projekt, Intern und Abwesenheit, Budget mit Resttagen, durchsuchbare Buchungen.
+- **Kundenfarben:** unter **Einstellungen → Kundenfarben** bekommt jeder Kunde auf Wunsch eine eigene Farbe. Sie gilt in Tag, Tabelle und Auswertung.
 - **Erinnerung:** täglich zur gewählten Uhrzeit, aber nur, wenn für den Tag noch Stunden fehlen. Der Knopf in der Nachricht bucht wie am letzten Arbeitstag.
 - **Export:** Excel mit einem Timesheet je Monat, oder CSV.
 - **Import:** übernimmt Buchungen und Kostenstellen aus einem Obsidian-Vault.

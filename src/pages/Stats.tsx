@@ -1,9 +1,10 @@
 import { Download, Search } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { addDays, dayRange, formatDay, isWeekend, shiftSpan, spanEnd, spanStart, type Day, type Span } from '../../shared/dates.ts';
 import { budgets, formatNumber, formatPt, inRange, sumHours } from '../../shared/logic.ts';
 import { CATEGORIES, HOURS_PER_DAY, NO_LOCATION, type Category, type Entry } from '../../shared/types.ts';
 import { CATEGORY_LABEL, MonthChart } from '../components/charts.tsx';
+import { CenterDot, colorStyle, useCenterColor } from '../components/color.tsx';
 import { EntryList } from '../components/Entries.tsx';
 import { Dot, Empty, Segmented, SpanPager } from '../components/ui.tsx';
 import { useStore } from '../store.tsx';
@@ -19,16 +20,27 @@ function useNames() {
 }
 
 function Breakdown({ entries, picked, onPick }: { entries: Entry[]; picked: string; onPick: (dimension: Dimension, name: string) => void }) {
-  const { centers } = useStore();
+  const { centers, data } = useStore();
+  const { customerColors } = data.settings;
+  const colorOf = useCenterColor();
   const nameOf = useNames();
   const [dim, setDim] = useState<Dimension>('center');
-  const groups = new Map<string, { hours: number; category?: Category }>();
+  const groups = new Map<string, { hours: number; category?: Category; style?: CSSProperties }>();
   for (const e of entries) {
-    const g = groups.get(nameOf(e, dim)) ?? { hours: 0, category: dim === 'center' ? centers.get(e.costCenterId)!.category : undefined };
+    const name = nameOf(e, dim);
+    const c = centers.get(e.costCenterId)!;
+    const customerColor = customerColors[c.customer];
+    const g = groups.get(name) ?? {
+      hours: 0,
+      category: dim === 'center' ? c.category : undefined,
+      style: dim === 'center' ? colorOf(c).style : dim === 'customer' && customerColor ? colorStyle(customerColor) : undefined,
+    };
     g.hours += e.hours;
-    groups.set(nameOf(e, dim), g);
+    groups.set(name, g);
   }
   const list = [...groups].sort((a, b) => b[1].hours - a[1].hours);
+  // Die Legende erklärt nur Kategorien, deren Farbe hier auch vorkommt.
+  const legend = CATEGORIES.filter((c) => list.some(([, g]) => g.category === c && !g.style));
   const total = sumHours(entries);
   const max = list[0]?.[1].hours ?? 1;
   return (
@@ -43,7 +55,7 @@ function Breakdown({ entries, picked, onPick }: { entries: Entry[]; picked: stri
             <button type="button" aria-pressed={picked === `${dim}:${name}`} onClick={() => onPick(dim, name)} title={`${name}: ${formatNumber(g.hours)} h, ${Math.round((g.hours / total) * 100)} %`}>
               <span className="bar-name">{name}</span>
               <span className="bar-track">
-                <i data-cat={g.category ?? 'none'} style={{ width: `${(g.hours / max) * 100}%` }} />
+                <i data-cat={g.category ?? 'none'} style={{ ...g.style, width: `${(g.hours / max) * 100}%` }} />
               </span>
               <b>{formatPt(g.hours)}</b>
               <small>{Math.round((g.hours / total) * 100)} %</small>
@@ -51,9 +63,9 @@ function Breakdown({ entries, picked, onPick }: { entries: Entry[]; picked: stri
           </li>
         ))}
       </ul>
-      {dim === 'center' && (
+      {legend.length > 0 && (
         <p className="legend">
-          {CATEGORIES.map((c) => (
+          {legend.map((c) => (
             <span key={c}>
               <Dot category={c} /> {CATEGORY_LABEL[c]}
             </span>
@@ -83,7 +95,9 @@ function Budgets() {
         return (
           <a key={b.costCenter.id} className="budget" href={`#/kostenstellen/${b.costCenter.id}`}>
             <span className="budget-head">
-              <span>{b.costCenter.name}</span>
+              <span>
+                <CenterDot center={b.costCenter} /> {b.costCenter.name}
+              </span>
               <b className={state}>{b.rest < 0 ? `${formatNumber(-b.rest)} PT zu viel` : `${formatNumber(b.rest)} PT frei`}</b>
             </span>
             <span className={`meter ${state}`}>

@@ -4,8 +4,9 @@ import { WEEKDAYS, addDays, dayRange, formatDay, isWeekend, shiftSpan, spanEnd, 
 import { fillDays, formatNumber, gridRows, hoursByDay, inRange, rowKey, sumHours, type GridRow, type RowKey } from '../../shared/logic.ts';
 import { HOURS_PER_DAY, NO_LOCATION, type Batch, type Entry } from '../../shared/types.ts';
 import { parseNumber } from '../../shared/validate.ts';
+import { CenterDot, useCenterColor } from '../components/color.tsx';
 import { CostCenterSelect, LocationSelect, hoursText, useLastLocation, useLocationFor } from '../components/EntryForm.tsx';
-import { Chip, Dot, Labeled, Modal, NumberInput, Segmented, SpanPager, Toggle } from '../components/ui.tsx';
+import { Chip, Labeled, Modal, NumberInput, Segmented, SpanPager, Toggle } from '../components/ui.tsx';
 import { go } from '../router.ts';
 import { useStore } from '../store.tsx';
 
@@ -94,7 +95,7 @@ function RowTitle({ row }: { row: GridRow }) {
   const c = centers.get(row.costCenterId);
   return (
     <span className="row-title">
-      <Dot category={c?.category} />
+      <CenterDot center={c} />
       <span>
         {c?.name}
         <small>
@@ -108,6 +109,7 @@ function RowTitle({ row }: { row: GridRow }) {
 
 function Grid({ days, rows, compact }: { days: Day[]; rows: GridRow[]; compact: boolean }) {
   const { data, centers, today, mutate, toast } = useStore();
+  const colorOf = useCenterColor();
   const target = data.settings.targetHours;
   const all = rows.flatMap((r) => [...r.cells.values()].flat());
   const totals = hoursByDay(all);
@@ -146,9 +148,8 @@ function Grid({ days, rows, compact }: { days: Day[]; rows: GridRow[]; compact: 
 
   const cells = (row: GridRow, r: number) =>
     days.map((d, c) => {
-      const cat = row.cells.has(d) ? centers.get(row.costCenterId)?.category : undefined;
       return (
-        <td key={d} className={cls(d)} data-cat={cat}>
+        <td key={d} className={cls(d)} {...(row.cells.has(d) && colorOf(centers.get(row.costCenterId)))}>
           <Cell row={row} day={d} r={r} c={c} onPaste={paste} label={`${centers.get(row.costCenterId)?.name}, ${row.location}, ${formatDay(d, { weekday: 'long', day: 'numeric', month: 'long' })}`} />
         </td>
       );

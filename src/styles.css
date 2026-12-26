@@ -10,7 +10,7 @@
   --bad: light-dark(#c02b2f, #ff8a85);
   --good: light-dark(#006c10, #53c556);
   --warn: light-dark(#8a5a00, #fbb315);
-  /* Kategorien, geprüft auf Farbfehlsichtigkeit. Farbe steht in der App nur für sie. */
+  /* Kategorien, geprüft auf Farbfehlsichtigkeit. Kunden können eine eigene Farbe haben, sie ersetzt dann die der Kategorie. */
   --projekt: light-dark(#257de0, #338ced);
   --intern: light-dark(#f47230, #e76624);
   --abwesend: light-dark(#00b894, #00a888);
@@ -40,7 +40,7 @@ a { color: inherit; }
 [data-cat='none'] { --cat: var(--ink-2); }
 .dot { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 3px; background: var(--cat, var(--line)); }
 
-:is(.entry-main, .tile, .repeat) .dot { margin-right: 3px; }
+:is(.entry-main, .tile, .repeat, .budget-head) .dot { margin-right: 3px; }
 
 /* --- Rahmen --- */
 .page { max-width: 1240px; margin: 0 auto; padding: calc(18px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom)); }
@@ -106,6 +106,19 @@ h2 + .list-row { border-top: 0; }
 .link-card { display: flex; align-items: center; gap: 14px; font-weight: 600; text-decoration: none; }
 .link-card > span { flex: 1; }
 .link-card small { display: block; font-weight: 400; }
+
+/* --- Kundenfarben --- */
+.customers .list-row:first-child { border-top: 0; }
+.customers .dot { width: 22px; height: 22px; border-radius: 7px; }
+.customers .dot.unset { background: none; border: 1.5px dashed var(--ink-2); }
+.swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+.swatch { display: grid; place-items: center; height: 48px; border-radius: 11px; background: var(--cat); color: #fff; }
+.swatch svg { filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.6)); }
+.swatch[aria-pressed='true'], .own-color.on { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ink); }
+.own-color { position: relative; padding: 0 8px; white-space: nowrap; }
+.own-color .dot { width: 18px; height: 18px; border-radius: 5px; }
+.own-color input { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; }
+.own-color:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* --- Eingaben --- */
 input:not(.cell), select {

@@ -3,7 +3,8 @@ import { formatNumber, recentCostCenters } from '../../shared/logic.ts';
 import { CATEGORIES, NO_LOCATION, type CostCenter, type EntryInput } from '../../shared/types.ts';
 import type { Day } from '../../shared/dates.ts';
 import { useStore } from '../store.tsx';
-import { Chip, Dot, Labeled, NumberInput, Toggle } from './ui.tsx';
+import { CenterDot } from './color.tsx';
+import { Chip, Labeled, NumberInput, Toggle } from './ui.tsx';
 
 const QUICK_HOURS = [8, 4, 2, 1];
 
@@ -108,7 +109,7 @@ export function EntryForm(props: {
         <div className="chips" role="radiogroup" aria-label="Zuletzt genutzte Kostenstellen">
           {recent.map((c) => (
             <Chip key={c.id} radio on={c.id === centerId} onClick={() => pick(c.id)}>
-              <Dot category={c.category} />
+              <CenterDot center={c} />
               {c.name}
             </Chip>
           ))}

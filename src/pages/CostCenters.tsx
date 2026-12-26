@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { formatNumber, sumHours } from '../../shared/logic.ts';
 import { CATEGORIES, HOURS_PER_DAY, type CostCenter, type CostCenterInput } from '../../shared/types.ts';
 import { api } from '../api.ts';
-import { ConfirmButton, Dot, Empty, Labeled, NumberInput, PageHead, Segmented, Toggle } from '../components/ui.tsx';
+import { CenterDot } from '../components/color.tsx';
+import { ConfirmButton, Empty, Labeled, NumberInput, PageHead, Segmented, Toggle } from '../components/ui.tsx';
 import { back } from '../router.ts';
 import { useStore } from '../store.tsx';
 
@@ -17,7 +18,7 @@ function Group({ title, list }: { title: string; list: CostCenter[] }) {
       <h2>{title}</h2>
       {list.map((c) => (
         <a key={c.id} className="list-row" href={`#/kostenstellen/${c.id}`}>
-          <Dot category={c.category} />
+          <CenterDot center={c} />
           <span>
             {c.name}
             <small>{[c.customer, c.budgetDays && `Budget ${formatNumber(c.budgetDays)} PT`].filter(Boolean).join(' · ')}</small>
